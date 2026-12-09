@@ -27,6 +27,10 @@ COPY --chown=user backend backend
 COPY --chown=user deploy/samples deploy/samples
 COPY --chown=user --from=web /web/dist frontend/dist
 WORKDIR /home/user/app/backend
+# DEMO_MODE=1 (a build argument; Render passes service environment variables as build arguments):
+# process the sample files now, so a small or sleeping server shows them at once instead of redoing OCR.
+ARG DEMO_MODE=0
+RUN if [ "$DEMO_MODE" = "1" ]; then EXTRACTOR=rules python -m app.prepare_demo; fi
 ENV PORT=8000
 EXPOSE 8000
 CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips='*'"]

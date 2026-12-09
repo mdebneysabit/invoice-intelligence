@@ -1,0 +1,36 @@
+# Render Blueprint: in Render choose New > Blueprint and pick this repository.
+# Public demo on the free plan (512 MB, 0.1 CPU, sleeps after 15 idle minutes, disk reset on restart):
+# the sample files are processed while the image is built, so they are there on every start.
+services:
+  - type: web
+    name: invoice-intelligence
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: DEMO_MODE              # samples, upload expiry, banner; also processes samples at build time
+        value: "1"
+      - key: EXTRACTOR              # rules only: no API key on the server, nothing to pay
+        value: rules
+      - key: RETENTION_HOURS
+        value: "24"
+      - key: MAX_DOCUMENTS
+        value: "100"
+      - key: MAX_FILE_MB
+        value: "10"
+      - key: MAX_PAGES              # OCR on 0.1 CPU is slow; keep uploads small
+        value: "20"
+      - key: MAX_FILES_PER_UPLOAD
+        value: "10"
+      # Memory: one job at a time, small embedding batches, one thread each, fewer malloc arenas.
+      - key: WORKERS
+        value: "1"
+      - key: OCR_THREADS
+        value: "1"
+      - key: EMBED_BATCH
+        value: "8"
+      - key: EMBED_THREADS
+        value: "1"
+      - key: MALLOC_ARENA_MAX
+        value: "2"

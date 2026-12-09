@@ -28,6 +28,10 @@ COPY --chown=user --from=src /backend backend
 COPY --chown=user --from=src /deploy/samples deploy/samples
 COPY --chown=user --from=web /web/dist frontend/dist
 WORKDIR /home/user/app/backend
+# DEMO_MODE=1 (a build argument; Render passes service environment variables as build arguments):
+# process the sample files now, so a small or sleeping server shows them at once instead of redoing OCR.
+ARG DEMO_MODE=1
+RUN if [ "$DEMO_MODE" = "1" ]; then EXTRACTOR=rules python -m app.prepare_demo; fi
 
 # Public demo settings: sample files loaded at start, uploads deleted after 24 h, rules-only extraction
 # (no API key on the Space), and the Space page on huggingface.co may show the app in a frame.
