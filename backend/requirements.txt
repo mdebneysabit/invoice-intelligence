@@ -1,0 +1,17 @@
+# Runtime (Python 3.12). System package needed too: Tesseract OCR 5 (brew install tesseract / apt install tesseract-ocr).
+fastapi==0.166.0
+uvicorn==0.56.0
+python-multipart==0.0.34
+pydantic==2.14.4
+psycopg[binary]==3.3.10
+pgserver==0.1.4                 # embedded PostgreSQL 16 + pgvector for local runs; not needed with DATABASE_URL
+pypdfium2==5.15.2
+pytesseract==0.3.13
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+numpy==2.5.5
+openpyxl==3.1.5
+xlrd==2.0.2
+rapidfuzz==3.14.7
+fastembed==0.9.1
+anthropic==2.18.0

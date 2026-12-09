@@ -151,18 +151,21 @@ def build_chunks(conn, doc_id) -> int:
             for p in range(inv["page_from"], (inv["page_to"] or inv["page_from"]) + 1):
                 page_owner[p] = inv["id"]
     items: list[tuple[Any, int | None, str]] = []
+    embed_as: list[str] = []          # what is embedded; usually the stored text itself
     for p in pages:
         text = " ".join(p["text"].split())
         for start in range(0, max(len(text), 1), 700):
             piece = text[max(0, start - 100): start + 800]
             if piece.strip():
                 items.append((page_owner.get(p["page_no"]), p["page_no"], piece))
+                embed_as.append(piece)
     for inv in invs:
         lines = ", ".join(li.get("description") or "" for li in (inv["data"].get("line_items") or [])[:20])
         summary = (f"Invoice {inv['invoice_number'] or '(no number)'} from {inv['supplier_name'] or 'unknown supplier'} "
                    f"to {inv['customer_name'] or 'unknown customer'}, dated {inv['invoice_date'] or 'unknown'}, "
                    f"total {inv['total'] if inv['total'] is not None else 'unknown'} {inv['currency'] or ''}. Items: {lines}")
         items.append((inv["id"], inv["page_from"], summary))
+        embed_as.append(summary)
         # one short chunk per distinct item, so a search for a product lands on the invoice that lists it
         seen = set()
         for li in (inv["data"].get("line_items") or [])[:40]:
@@ -173,7 +176,8 @@ def build_chunks(conn, doc_id) -> int:
             items.append((inv["id"], inv["page_from"],
                           f"{desc} (line item on invoice {inv['invoice_number'] or '(no number)'} "
                           f"from {inv['supplier_name'] or 'unknown supplier'})"))
-    vecs = embeddings.embed_passages([t for _, _, t in items])
+            embed_as.append(desc)     # the item's meaning; the same item on 500 invoices is embedded once
+    vecs = embeddings.embed_passages(embed_as)
     conn.execute("DELETE FROM chunks WHERE document_id = %s", (doc_id,))
     with conn.cursor() as c:
         c.executemany("INSERT INTO chunks (document_id, invoice_id, page_no, text, embedding) VALUES (%s, %s, %s, %s, %s::vector)",

@@ -356,7 +356,10 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--stress-pages", type=int, default=1000)
+    ap.add_argument("--out", type=Path, default=ROOT / "data", help="output folder (it is replaced)")
     args = ap.parse_args()
+    global OUT
+    OUT = args.out.resolve()
     rng = random.Random(args.seed)
     if OUT.exists():
         shutil.rmtree(OUT)

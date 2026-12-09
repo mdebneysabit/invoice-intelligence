@@ -9,7 +9,7 @@ export function DocumentPage({ id }: { id: string }) {
 
   const load = useCallback(() => api.document(id).then(setDoc).catch((e) => setError(e.message)), [id])
   useEffect(() => { load() }, [load])
-  const active = doc && (doc.status === 'queued' || doc.status === 'processing')
+  const active = doc && (doc.status === 'queued' || doc.status === 'processing' || doc.stage === 'indexing')
   useEffect(() => {
     if (!active) return
     const t = setInterval(load, 1200)
@@ -46,7 +46,8 @@ export function DocumentPage({ id }: { id: string }) {
           }}>Delete</button>
         </div>
       </div>
-      {active && <Progress done={doc.pages_done} total={doc.pages_total} stage={doc.stage} />}
+      {active && doc.status !== 'processed' && <Progress done={doc.pages_done} total={doc.pages_total} stage={doc.stage} />}
+      {doc.status === 'processed' && doc.stage === 'indexing' && <p className="note sky">Results are ready. Building the search index for this file…</p>}
       {doc.status === 'failed' && <p className="note rose">{doc.error}</p>}
       {doc.notes?.length > 0 && <ul className="note butter">{doc.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
 

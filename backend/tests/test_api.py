@@ -159,7 +159,8 @@ def test_pages_file_and_history(client):
     doc = next(d for d in client.get("/api/documents").json()["items"] if d["filename"] == "riverstone_scan.pdf")
     d = client.get(f"/api/documents/{doc['id']}").json()
     assert d["pages"][0]["method"] == "ocr"
-    assert [e["stage"] for e in d["events"]][-1] == "processed"
+    stages = [e["stage"] for e in d["events"]]
+    assert stages[-2:] == ["processed", "indexing"] and d["stage"] is None
     page = client.get(f"/api/documents/{doc['id']}/pages/1").json()
     assert "BL-7781" in page["text"]
     f = client.get(f"/api/documents/{doc['id']}/file")

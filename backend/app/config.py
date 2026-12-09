@@ -64,7 +64,7 @@ class Settings:
 
     @property
     def models_dir(self) -> Path:
-        return self.data_dir / "models"
+        return Path(os.environ.get("MODELS_DIR") or self.data_dir / "models")
 
 
 settings = Settings()

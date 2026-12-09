@@ -126,26 +126,26 @@ def run_job(job: dict, mode: str | None = None) -> None:
         repo.event(conn, doc_id, "extracting", "done", f"{len(ids)} invoice(s) found",
                    result.timings.get("extract_ms"), job["id"])
         repo.event(conn, doc_id, "validating", "done", None, int((t2 - t1) * 1000), job["id"])
-    index_ms = None
+        # The invoices are usable now; the semantic index is built next, inside the same job.
+        ready_ms = int((t2 - t0) * 1000)
+        timings = {**result.timings, "validate_ms": int((t2 - t1) * 1000), "total_ms": ready_ms, "index_ms": None}
+        conn.execute("""UPDATE documents SET status = 'processed', stage = 'indexing', processed_at = now(),
+                        timings = %s, updated_at = now() WHERE id = %s""", (Jsonb(timings), doc_id))
+        repo.event(conn, doc_id, "processed", "done", f"results ready in {ready_ms / 1000:.1f} s", ready_ms, job["id"])
     try:
         with connection() as conn:
-            repo.set_progress(conn, doc_id, "indexing", None, None)
             n = repo.build_chunks(conn, doc_id)
-            index_ms = int((time.perf_counter() - t2) * 1000)
-            repo.event(conn, doc_id, "indexing", "done", f"{n} search chunk(s)", index_ms, job["id"])
+            timings["index_ms"] = int((time.perf_counter() - t2) * 1000)
+            repo.event(conn, doc_id, "indexing", "done", f"{n} search chunk(s)", timings["index_ms"], job["id"])
     except Exception as e:  # noqa: BLE001 - search indexing must not lose the extracted data
         log.error("indexing failed for %s: %s", doc_id, e)
         with connection() as conn:
             repo.event(conn, doc_id, "indexing", "failed", f"semantic index not built: {e}", None, job["id"])
-    total_ms = int((time.perf_counter() - t0) * 1000)
-    timings = {**result.timings, "validate_ms": int((t2 - t1) * 1000), "index_ms": index_ms, "total_ms": total_ms}
     with connection() as conn:
-        conn.execute("""UPDATE documents SET status = 'processed', stage = NULL, processed_at = now(),
-                        timings = %s, updated_at = now() WHERE id = %s""", (Jsonb(timings), doc_id))
+        conn.execute("UPDATE documents SET stage = NULL, timings = %s, updated_at = now() WHERE id = %s",
+                     (Jsonb(timings), doc_id))
         conn.execute("UPDATE jobs SET status = 'succeeded', locked_by = NULL, updated_at = now() WHERE id = %s",
                      (job["id"],))
-        repo.event(conn, doc_id, "processed", "done", f"finished in {total_ms / 1000:.1f} s", total_ms, job["id"])
-
 
 class Workers:
     """Worker threads inside the API process. For more throughput, run extra

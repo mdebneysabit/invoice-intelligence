@@ -43,7 +43,7 @@ export function DocumentsView() {
 
   useEffect(() => { load().catch((e) => setMessage({ tone: 'rose', text: e.message })) }, [load])
   // Poll while anything is waiting or running.
-  const active = docs.some((d) => d.status === 'queued' || d.status === 'processing')
+  const active = docs.some((d) => d.status === 'queued' || d.status === 'processing' || d.stage === 'indexing')
   useEffect(() => {
     if (!active) return
     const t = setInterval(() => load().catch(() => undefined), 1200)
@@ -121,6 +121,7 @@ export function DocumentsView() {
                     <DocChip status={d.status} />
                     {(d.status === 'processing' || d.status === 'queued') && <Progress done={d.pages_done} total={d.pages_total} stage={d.stage} />}
                     {d.status === 'failed' && <div className="small err">{d.error}</div>}
+                    {d.status === 'processed' && d.stage === 'indexing' && <div className="small muted">indexing for search…</div>}
                   </td>
                   <td className="num">{d.pages_total ?? '—'}</td>
                   <td className="num">{d.status === 'processed' ? d.invoice_count : '—'}</td>

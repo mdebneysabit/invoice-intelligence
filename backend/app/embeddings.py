@@ -42,7 +42,11 @@ def embed_passages(texts: list[str]) -> list[list[float]]:
         return []
     if settings.embedder == "hash":
         return [_hash_vec(t) for t in texts]
-    return [v.tolist() for v in _fastembed().passage_embed(texts, batch_size=64)]
+    # Embed each distinct text once, shortest first: batches of similar length waste
+    # little time on padding, and repeated texts (the same item on many invoices) are free.
+    unique = sorted(set(texts), key=len)
+    vecs = dict(zip(unique, (v.tolist() for v in _fastembed().passage_embed(unique, batch_size=32))))
+    return [vecs[t] for t in texts]
 
 
 def embed_query(text: str) -> list[float]:
