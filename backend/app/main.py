@@ -101,7 +101,8 @@ def health():
     from extraction import llm
     import time as _t
     ai = "rules only" if settings.extractor == "rules" else (
-        f"paused: {llm.breaker.reason}" if _t.time() < llm.breaker.until else f"{settings.llm_model} ({settings.extractor})")
+        f"rules (Claude paused: {llm.breaker.reason})" if _t.time() < llm.breaker.until else
+        f"Claude {settings.llm_model}" + (" + rules fallback" if settings.extractor == "auto" else ""))
     return {"ok": True, "database": True, "queue": q, "extractor": ai, "workers": settings.workers,
             "auth_required": bool(settings.api_key)}
 

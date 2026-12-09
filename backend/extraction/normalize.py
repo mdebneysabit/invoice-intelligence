@@ -177,7 +177,7 @@ def normalize_invoice_number(value: str | None) -> str | None:
     if not value:
         return None
     s = re.sub(r"^(no\.?|nr\.?|#)\s*", "", str(value).strip(), flags=re.I)
-    s = re.sub(r"[\s#]", "", s).upper()
+    s = re.sub(r"[\s#\-/._:]", "", s).upper()   # "INV-2026/0042" and "INV 2026 0042" are the same invoice
     return s or None
 
 
