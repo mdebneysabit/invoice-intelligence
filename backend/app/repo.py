@@ -163,6 +163,16 @@ def build_chunks(conn, doc_id) -> int:
                    f"to {inv['customer_name'] or 'unknown customer'}, dated {inv['invoice_date'] or 'unknown'}, "
                    f"total {inv['total'] if inv['total'] is not None else 'unknown'} {inv['currency'] or ''}. Items: {lines}")
         items.append((inv["id"], inv["page_from"], summary))
+        # one short chunk per distinct item, so a search for a product lands on the invoice that lists it
+        seen = set()
+        for li in (inv["data"].get("line_items") or [])[:40]:
+            desc = (li.get("description") or "").strip()
+            if len(desc) < 3 or desc.lower() in seen:
+                continue
+            seen.add(desc.lower())
+            items.append((inv["id"], inv["page_from"],
+                          f"{desc} (line item on invoice {inv['invoice_number'] or '(no number)'} "
+                          f"from {inv['supplier_name'] or 'unknown supplier'})"))
     vecs = embeddings.embed_passages([t for _, _, t in items])
     conn.execute("DELETE FROM chunks WHERE document_id = %s", (doc_id,))
     with conn.cursor() as c:

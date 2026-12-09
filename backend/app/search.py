@@ -71,7 +71,7 @@ def keyword_search(conn, q: str, limit: int = 20) -> list[dict]:
                 websearch_to_tsquery('simple', %s) AS query
            LEFT JOIN LATERAL (SELECT id, invoice_number, supplier_name FROM invoices
                               WHERE document_id = p.document_id
-                                AND (page_from IS NULL OR p.page_no BETWEEN page_from AND COALESCE(page_to, page_from))
+                                AND page_from IS NOT NULL AND p.page_no BETWEEN page_from AND COALESCE(page_to, page_from)
                               ORDER BY seq LIMIT 1) i ON TRUE
            WHERE p.tsv @@ query
            ORDER BY score DESC, d.created_at DESC LIMIT %s""", (q, limit)).fetchall()

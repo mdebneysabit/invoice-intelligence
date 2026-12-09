@@ -49,7 +49,7 @@ def read_pdf(path: Path, ocr_threads: int, dpi: int, max_pages: int, progress: P
             msg = str(e).lower()
             if "password" in msg:
                 raise CorruptFile("The PDF is password-protected. Remove the password and upload it again.") from e
-            raise CorruptFile(f"The PDF is damaged and cannot be opened ({e}).") from e
+            raise CorruptFile(f"The PDF is damaged and cannot be opened ({str(e).rstrip('.')}).") from e
         n = len(pdf)
     try:
         if n == 0:

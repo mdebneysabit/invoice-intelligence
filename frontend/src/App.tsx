@@ -1,122 +1,80 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react'
+import { api, apiKey, setApiKey } from './api'
+import { DocumentsView } from './views/Documents'
+import { DocumentPage } from './views/DocumentPage'
+import { InvoicesView } from './views/Invoices'
+import { InvoicePage } from './views/InvoicePage'
+import { SearchView } from './views/Search'
 
-function App() {
-  const [count, setCount] = useState(0)
+// Tiny hash router: #/documents, #/documents/<id>, #/invoices, #/invoices/<id>, #/search
+function useRoute(): string[] {
+  const read = () => (window.location.hash.replace(/^#\/?/, '') || 'documents').split('?')[0].split('/')
+  const [route, setRoute] = useState(read)
+  useEffect(() => {
+    const on = () => setRoute(read())
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  }, [])
+  return route
+}
 
+function ApiKeyBox({ onDone }: { onDone: () => void }) {
+  const [key, setKey] = useState(apiKey())
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <form className="keybox" onSubmit={(e) => { e.preventDefault(); setApiKey(key.trim()); onDone() }}>
+      <label>
+        API key
+        <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="X-API-Key" autoComplete="off" />
+      </label>
+      <button type="submit" className="btn">Save</button>
+    </form>
   )
 }
 
-export default App
+export default function App() {
+  const [section, id] = useRoute()
+  const [health, setHealth] = useState<{ extractor: string; auth_required: boolean } | null>(null)
+  const [down, setDown] = useState(false)
+  const [needKey, setNeedKey] = useState(false)
+  const [, setTick] = useState(0)
+
+  useEffect(() => {
+    api.health().then((h) => { setHealth(h); setDown(false) }).catch(() => setDown(true))
+  }, [])
+  useEffect(() => {
+    if (health?.auth_required && !apiKey()) setNeedKey(true)
+  }, [health])
+
+  const tab = (name: string, label: string) => (
+    <a href={`#/${name}`} className={section === name ? 'active' : ''} aria-current={section === name ? 'page' : undefined}>{label}</a>
+  )
+
+  return (
+    <div className="app">
+      <header className="top">
+        <a className="brand" href="#/documents">
+          <span className="mark" aria-hidden>▤</span> Document Intelligence
+        </a>
+        <nav>
+          {tab('documents', 'Documents')}
+          {tab('invoices', 'Invoices')}
+          {tab('search', 'Search')}
+        </nav>
+        <div className="engine">
+          {down ? <span className="chip rose">API not reachable</span> : health && (
+            <span className="chip sky" title="How fields are extracted">Extraction: {health.extractor}</span>
+          )}
+          <button className="link" onClick={() => setNeedKey((v) => !v)}>API key</button>
+        </div>
+      </header>
+      {needKey && <ApiKeyBox onDone={() => { setNeedKey(false); setTick((t) => t + 1) }} />}
+      <main>
+        {section === 'documents' && !id && <DocumentsView />}
+        {section === 'documents' && id && <DocumentPage id={id} />}
+        {section === 'invoices' && !id && <InvoicesView />}
+        {section === 'invoices' && id && <InvoicePage id={id} />}
+        {section === 'search' && <SearchView />}
+      </main>
+    </div>
+  )
+}
