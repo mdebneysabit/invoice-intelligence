@@ -278,3 +278,16 @@ def test_demo_mode_samples_retention_and_limits(client, files, tmp_path):
     finally:
         for k, v in old.items():
             object.__setattr__(settings, k, v)
+
+
+def test_framing_can_be_allowed_for_a_host(client):
+    object.__setattr__(settings, "frame_ancestors", "https://huggingface.co")
+    try:
+        r = client.get("/api/health")
+        assert "frame-ancestors 'self' https://huggingface.co" in r.headers["content-security-policy"]
+        assert "x-frame-options" not in r.headers
+        doc = client.get("/api/documents", params={"status": "processed", "limit": 1}).json()["items"][0]
+        csp = client.get(f"/api/documents/{doc['id']}/file").headers["content-security-policy"]
+        assert csp.startswith("sandbox") and "frame-ancestors" in csp       # the file stays sandboxed
+    finally:
+        object.__setattr__(settings, "frame_ancestors", "")

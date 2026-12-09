@@ -64,7 +64,12 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_me
 async def security_headers(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "DENY"
+    if settings.frame_ancestors:     # e.g. Hugging Face shows a Space inside a frame on huggingface.co
+        frame = f"frame-ancestors 'self' {settings.frame_ancestors}"
+        csp = response.headers.get("Content-Security-Policy")
+        response.headers["Content-Security-Policy"] = f"{csp}; {frame}" if csp else frame
+    else:
+        response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
     return response
 

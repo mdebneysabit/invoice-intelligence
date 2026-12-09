@@ -35,6 +35,8 @@ class Settings:
     api_key: str = os.environ.get("API_KEY", "")            # empty = no key needed (local dev only)
     cors_origins: list[str] = field(default_factory=lambda: _list(
         "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"))
+    # Sites allowed to show the app in a frame, e.g. "https://huggingface.co". Empty = nobody.
+    frame_ancestors: str = os.environ.get("FRAME_ANCESTORS", "")
     max_file_mb: int = _int("MAX_FILE_MB", 100)
     max_files_per_upload: int = _int("MAX_FILES_PER_UPLOAD", 50)
     max_pages: int = _int("MAX_PAGES", 2000)

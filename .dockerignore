@@ -1,0 +1,10 @@
+.git
+.venv
+**/node_modules
+frontend/dist
+**/__pycache__
+**/.pytest_cache
+eval/data
+eval/data_heldout
+.DS_Store
+.env
