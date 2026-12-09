@@ -5,6 +5,11 @@ Upload invoices, receipts, scanned or photographed pages, and Excel/CSV register
 cross-checks documents against spreadsheets, flags anything that needs a person, and makes everything
 searchable by keyword and by meaning. Reviewers correct values in a web UI; every change is recorded.
 
+**Live demo: https://invoice-intelligence-i2av.onrender.com** — sample files are preloaded; please don't upload
+confidential documents. It runs on Render's free plan (512 MB, a tenth of a CPU, [`render.yaml`](render.yaml)):
+after 15 idle minutes it sleeps, so the first visit can take about a minute; uploads are deleted after
+24 hours; extraction there is rules-only (no AI calls); OCR of a scanned page takes about 30 s.
+
 | Requirement | Where it is |
 |---|---|
 | PDF (text and scanned, 1000+ pages), JPG, PNG, TIFF, XLSX, XLS, CSV | [`backend/pipeline`](backend/pipeline) |
