@@ -184,6 +184,9 @@ class Workers:
                 continue
             if time.monotonic() - last_recover > 60:
                 recover_stale()
+                if settings.retention_hours and worker_id.endswith(":0"):
+                    from . import demo
+                    demo.purge_expired()
                 last_recover = time.monotonic()
             self.wake.wait(1.0)
             self.wake.clear()

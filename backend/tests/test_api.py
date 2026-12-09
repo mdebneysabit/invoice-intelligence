@@ -242,3 +242,39 @@ def test_jobs_from_a_crashed_worker_are_recovered(client, files):
     assert jobs.recover_stale() == 1
     drain()
     assert client.get(f"/api/documents/{doc_id}").json()["status"] == "processed"
+
+
+def test_demo_mode_samples_retention_and_limits(client, files, tmp_path):
+    from app import demo
+    from app.db import connection
+    samples = tmp_path / "samples"; samples.mkdir()
+    for key in ("digital_pdf", "csv"):
+        (samples / files[key].name).write_bytes(files[key].read_bytes())
+    (samples / "readme.txt").write_text("not a document")              # ignored: unsupported type
+    old = {k: getattr(settings, k) for k in ("demo_mode", "samples_dir", "retention_hours", "max_documents")}
+    try:
+        for k, v in {"demo_mode": True, "samples_dir": samples, "retention_hours": 24}.items():
+            object.__setattr__(settings, k, v)
+        assert demo.load_samples() == 2
+        assert demo.load_samples() == 0                                   # loaded once only
+        drain()
+        sample = next(d for d in client.get("/api/documents", params={"limit": 500}).json()["items"]
+                      if d["filename"] == "export.csv")
+        assert client.delete(f"/api/documents/{sample['id']}").status_code == 403
+        assert client.get("/api/health").json()["demo"]["retention_hours"] == 24
+
+        upload_id = upload(client, files["photo_jpg"])["accepted"][0]["id"]
+        drain()
+        with connection() as conn:     # age every document by two days
+            conn.execute("UPDATE documents SET created_at = now() - interval '2 days'")
+        assert demo.purge_expired() >= 1
+        ids = {d["id"] for d in client.get("/api/documents", params={"limit": 500}).json()["items"]}
+        assert upload_id not in ids and sample["id"] in ids              # uploads expire, samples stay
+
+        total = client.get("/api/documents").json()["total"]
+        object.__setattr__(settings, "max_documents", total)
+        r = client.post("/api/documents", files=[("files", ("x.pdf", files["digital_pdf"].read_bytes()))])
+        assert r.status_code == 429
+    finally:
+        for k, v in old.items():
+            object.__setattr__(settings, k, v)

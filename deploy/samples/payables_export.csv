@@ -1,0 +1,16 @@
+Invoice No,Invoice Date,Supplier,Customer,Currency,Subtotal,VAT,Total
+DE/26/7306,19/04/2026,Orion Print House,Wayne Enterprises,EUR,164.16,24.62,188.78
+GC-07310,04/10/2026,Northwind Traders,Acme Corporation,INR,236329.85,,236329.85
+BL/26/7319,24/10/2026,Vertex Software Inc,Globex Corporation,GBP,2623.03,196.73,2819.76
+INV-2026-7322,19/02/2026,Harbor Freight Partners,Daffodil Retail Ltd,EUR,1258.98,251.8,1510.78
+NT-07334,08/03/2026,Apex Office Supplies,Acme Corporation,GBP,2339.45,,2339.45
+LM-07341,26/08/2026,Brightwave Technologies Ltd,Stark Industries,INR,75127.0,15025.4,90152.4
+INV07345,17/05/2026,Brightwave Technologies Ltd,Daffodil Retail Ltd,EUR,14042.51,1404.25,15446.76
+INV07352,14/10/2026,Contoso Cloud Services,Acme Corporation,BDT,11085.28,1662.79,12748.07
+CC/26/7357,10/06/2026,Padma Textiles Ltd,Umbrella Health Care,BDT,1477.24,221.59,1698.83
+NT-07369,08/10/2026,Brightwave Technologies Ltd,Initech Systems,BDT,65974.7,,65974.7
+LM/26/7374,11/05/2026,Harbor Freight Partners,Jamuna Builders,INR,3591880.7,,3591880.7
+007382,22/05/2026,Apex Office Supplies,Cyberdyne Analytics,BDT,15210.22,1521.02,16731.24
+INV-2026-7388,24/07/2026,Harbor Freight Partners,Umbrella Health Care,BDT,222305.6,22230.56,244536.16
+INV07391,27/03/2026,Orion Print House,Hooli Bangladesh,EUR,9391.5,939.15,10330.65
+NT/26/7399,15/11/2026,Apex Office Supplies,Umbrella Health Care,EUR,886.42,44.32,930.74

@@ -33,7 +33,7 @@ function ApiKeyBox({ onDone }: { onDone: () => void }) {
 
 export default function App() {
   const [section, id] = useRoute()
-  const [health, setHealth] = useState<{ extractor: string; auth_required: boolean } | null>(null)
+  const [health, setHealth] = useState<Awaited<ReturnType<typeof api.health>> | null>(null)
   const [down, setDown] = useState(false)
   const [needKey, setNeedKey] = useState(false)
   const [, setTick] = useState(0)
@@ -67,6 +67,13 @@ export default function App() {
           <button className="link" onClick={() => setNeedKey((v) => !v)}>API key</button>
         </div>
       </header>
+      {health?.demo && (
+        <div className="demo-banner" role="note">
+          <b>Public demo.</b> Sample invoices are loaded so you can look around. Please don't upload confidential documents:
+          anyone with the link can see them{health.demo.retention_hours ? `, and uploads are deleted after ${health.demo.retention_hours} hours` : ''}.
+          Limits: {health.demo.max_file_mb} MB and {health.demo.max_pages} pages per file. Extraction here is rule-based (no AI calls).
+        </div>
+      )}
       {needKey && <ApiKeyBox onDone={() => { setNeedKey(false); setTick((t) => t + 1) }} />}
       <main>
         {section === 'documents' && !id && <DocumentsView />}

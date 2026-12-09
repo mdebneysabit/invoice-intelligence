@@ -54,9 +54,18 @@ class Settings:
     llm_max_chars: int = _int("LLM_MAX_CHARS", 120_000)
     llm_fallbacks: str = os.environ.get("LLM_FALLBACKS", "default")  # "default" or "off"
 
+    # Public demo: bundled sample files are loaded at start; uploads expire after retention_hours;
+    # max_documents caps storage. Sample files cannot be deleted.
+    demo_mode: bool = (os.environ.get("DEMO_MODE") or "").lower() in ("1", "true", "yes")
+    retention_hours: int = _int("RETENTION_HOURS", 0)        # 0 = keep uploads forever
+    max_documents: int = _int("MAX_DOCUMENTS", 0)            # 0 = no limit
+    samples_dir: Path = Path(os.environ.get("SAMPLES_DIR") or Path(__file__).resolve().parents[2] / "deploy" / "samples")
+
     # Semantic search
     embedder: str = os.environ.get("EMBEDDER", "fastembed")  # fastembed | hash (tests)
     embed_model: str = os.environ.get("EMBED_MODEL", "BAAI/bge-small-en-v1.5")
+    embed_batch: int = _int("EMBED_BATCH", 32)              # smaller = less memory (8 adds ~40 MB, 32 ~210 MB)
+    embed_threads: int = _int("EMBED_THREADS", 0)           # 0 = let ONNX Runtime decide
 
     @property
     def files_dir(self) -> Path:

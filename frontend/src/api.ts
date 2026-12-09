@@ -149,7 +149,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
-  health: () => request<{ ok: boolean; extractor: string; auth_required: boolean; queue: { queued: number; running: number } }>('/api/health'),
+  health: () => request<{ ok: boolean; extractor: string; auth_required: boolean; queue: { queued: number; running: number }; demo: { retention_hours: number; max_file_mb: number; max_pages: number } | null }>('/api/health'),
   stats: () => request<{ documents: Record<string, number>; invoices: Record<string, number>; issues: { code: string; severity: Severity; n: number }[]; processing: { n: number; avg_ms: number | null; pages: number | null } }>('/api/stats'),
   documents: (params: Record<string, string> = {}) => request<{ total: number; items: DocumentRow[] }>(`/api/documents?${new URLSearchParams(params)}`),
   document: (id: string) => request<DocumentDetail>(`/api/documents/${id}`),

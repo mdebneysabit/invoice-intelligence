@@ -151,3 +151,4 @@ table.grid { width: 100%; border-collapse: collapse; font-size: .92rem; }
 mark { background: var(--butter); padding: 0 .1rem; border-radius: 3px; }
 
 .keybox { display: flex; gap: .6rem; align-items: flex-end; padding: .75rem 1.5rem; background: var(--soft); border-bottom: 1px solid var(--line); }
+.demo-banner { background: var(--butter); color: var(--butter-ink); padding: .55rem 1.5rem; font-size: .88rem; border-bottom: 1px solid #ecd98a; }

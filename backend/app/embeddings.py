@@ -33,7 +33,8 @@ def _fastembed():
         if _model is None:
             from fastembed import TextEmbedding
             settings.models_dir.mkdir(parents=True, exist_ok=True)
-            _model = TextEmbedding(settings.embed_model, cache_dir=str(settings.models_dir))
+            _model = TextEmbedding(settings.embed_model, cache_dir=str(settings.models_dir),
+                                   threads=settings.embed_threads or None)
         return _model
 
 
@@ -45,7 +46,7 @@ def embed_passages(texts: list[str]) -> list[list[float]]:
     # Embed each distinct text once, shortest first: batches of similar length waste
     # little time on padding, and repeated texts (the same item on many invoices) are free.
     unique = sorted(set(texts), key=len)
-    vecs = dict(zip(unique, (v.tolist() for v in _fastembed().passage_embed(unique, batch_size=32))))
+    vecs = dict(zip(unique, (v.tolist() for v in _fastembed().passage_embed(unique, batch_size=settings.embed_batch))))
     return [vecs[t] for t in texts]
 
 

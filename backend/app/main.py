@@ -26,7 +26,7 @@ from pydantic import BaseModel, Field
 from extraction.models import FIELDS
 from pipeline.detect import UnsupportedFile, kind_for_name
 
-from . import jobs, repo, search
+from . import demo, jobs, repo, search
 from .config import settings
 from .db import connection, init_schema
 
@@ -40,6 +40,10 @@ async def lifespan(app: FastAPI):
     global workers
     settings.files_dir.mkdir(parents=True, exist_ok=True)
     init_schema()
+    if settings.demo_mode:
+        n = demo.load_samples()
+        if n:
+            log.info("demo mode: queued %d sample file(s)", n)
     if settings.workers > 0:
         workers = jobs.Workers(settings.workers)
         workers.start()
@@ -104,7 +108,9 @@ def health():
         f"rules (Claude paused: {llm.breaker.reason})" if _t.time() < llm.breaker.until else
         f"Claude {settings.llm_model}" + (" + rules fallback" if settings.extractor == "auto" else ""))
     return {"ok": True, "database": True, "queue": q, "extractor": ai, "workers": settings.workers,
-            "auth_required": bool(settings.api_key)}
+            "auth_required": bool(settings.api_key),
+            "demo": {"retention_hours": settings.retention_hours, "max_file_mb": settings.max_file_mb,
+                     "max_pages": settings.max_pages} if settings.demo_mode else None}
 
 
 # ---------------- documents ----------------
@@ -115,6 +121,12 @@ async def upload(files: list[UploadFile] = File(..., description="PDF, JPG, PNG,
         raise HTTPException(400, "No files were sent.")
     if len(files) > settings.max_files_per_upload:
         raise HTTPException(400, f"At most {settings.max_files_per_upload} files per upload.")
+    if settings.max_documents:
+        with connection() as conn:
+            stored = conn.execute("SELECT count(*) AS n FROM documents").fetchone()["n"]
+        if stored + len(files) > settings.max_documents:
+            raise HTTPException(429, f"This server keeps at most {settings.max_documents} documents. "
+                                     "Delete some, or try again after older uploads expire.")
     limit = settings.max_file_mb * 1024 * 1024
     accepted, rejected = [], []
     for f in files:
@@ -263,17 +275,15 @@ def reprocess_failed():
 def delete_document(doc_id: str):
     doc_id = _uuid(doc_id)
     with connection() as conn:
-        row = conn.execute("SELECT storage_path, status FROM documents WHERE id = %s", (doc_id,)).fetchone()
+        row = conn.execute("SELECT status, uploaded_by FROM documents WHERE id = %s", (doc_id,)).fetchone()
         if not row:
             raise HTTPException(404, "Document not found.")
         if row["status"] == "processing":
             raise HTTPException(409, "The document is being processed right now.")
-        numbers = [r["invoice_number_norm"] for r in conn.execute(
-            "SELECT invoice_number_norm FROM invoices WHERE document_id = %s AND invoice_number_norm IS NOT NULL",
-            (doc_id,)).fetchall()]
-        conn.execute("DELETE FROM documents WHERE id = %s", (doc_id,))
-        repo.revalidate(conn, [], extra_numbers=numbers)      # its duplicates are no longer duplicates
-    Path(row["storage_path"]).unlink(missing_ok=True)
+        if settings.demo_mode and row["uploaded_by"] == demo.SAMPLE:
+            raise HTTPException(403, "Sample files can't be deleted on the demo. Reprocess one to undo your changes.")
+        path = repo.delete_document(conn, doc_id)
+    Path(path).unlink(missing_ok=True)
     return {"deleted": doc_id}
 
 

@@ -185,6 +185,22 @@ def build_chunks(conn, doc_id) -> int:
     return len(items)
 
 
+# ---------- deleting ----------
+
+def delete_document(conn, doc_id) -> str | None:
+    """Delete a document and everything extracted from it; re-check the invoices it was compared with.
+    Returns the stored file's path (for the caller to remove after commit), or None if not found."""
+    row = conn.execute("SELECT storage_path FROM documents WHERE id = %s", (doc_id,)).fetchone()
+    if not row:
+        return None
+    numbers = [r["invoice_number_norm"] for r in conn.execute(
+        "SELECT invoice_number_norm FROM invoices WHERE document_id = %s AND invoice_number_norm IS NOT NULL",
+        (doc_id,)).fetchall()]
+    conn.execute("DELETE FROM documents WHERE id = %s", (doc_id,))
+    revalidate(conn, [], extra_numbers=numbers)      # its duplicates are no longer duplicates
+    return row["storage_path"]
+
+
 # ---------- reading ----------
 
 def invoice_detail(conn, invoice_id) -> dict | None:
@@ -308,4 +324,4 @@ def jdump(v) -> str:
 
 
 __all__ = ["create_document", "event", "set_progress", "save_result", "revalidate", "build_chunks",
-           "invoice_detail", "apply_correction", "set_review", "CorrectionError", "psycopg"]
+           "invoice_detail", "apply_correction", "delete_document", "set_review", "CorrectionError", "psycopg"]
